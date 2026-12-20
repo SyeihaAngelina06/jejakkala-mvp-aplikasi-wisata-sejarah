@@ -1,56 +1,67 @@
-# Welcome to your Expo app 👋
+# JejakKala: Petualangan Sejarah Yogyakarta
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi peta wisata sejarah Yogyakarta dengan gamifikasi bergaya RPG dunia nyata.
+Pemain mendatangi titik bersejarah, mengobrol dengan NPC berbasis AI (Gemini),
+menjawab teka-teki, lalu mengumpulkan poin dan lencana kepeng.
 
-## Get started
+Dibangun dari materi praktikum Pemrograman Geospasial Perangkat Bergerak Lanjut
+(React Native Expo, Firebase Authentication, Firebase Realtime Database, LeafletJS, expo-location).
 
-1. Install dependencies
+## Fitur
 
+| Halaman | Isi | Materi praktikum |
+|---|---|---|
+| Login & Register | Firebase Auth email/password | Acara 3–4 |
+| Beranda | Daftar chapter dan progres misi | Acara 8–9 (komponen, tab) |
+| Peta Quest | Leaflet (OSM + ESRI World Imagery) di WebView, jarak Haversine dari GPS, Mode Demo, Navigasi Google Maps | Acara 4, 10, 11 |
+| Chat NPC | Roleplay NPC dengan Gemini API, teka-teki, simpan poin & lencana | Pengembangan |
+| Jurnal Jejak | CRUD catatan perjalanan dengan koordinat GPS | Acara 10–12 |
+| Profil | Nama, total poin, koleksi lencana | Acara 9 |
+
+## Struktur folder
+
+```
+jejakkala/
+├── firebase/
+│   ├── database-seed.json     # data chapter & 4 quest Kotagede (import ke Realtime Database)
+│   └── database.rules.json    # security rules
+├── src/
+│   ├── app/                   # halaman (Expo Router)
+│   │   ├── _layout.tsx        # root: font, tema, guard login
+│   │   ├── login.tsx
+│   │   ├── register.tsx
+│   │   ├── (tabs)/            # bottom tab: beranda, peta, jurnal, profil
+│   │   ├── misi/[questId].tsx # chat NPC
+│   │   ├── forminputjurnal.tsx
+│   │   └── formeditjurnal.tsx
+│   ├── components/            # komponen UI & peta Leaflet
+│   ├── constants/theme.ts     # warna, font, ukuran
+│   ├── hooks/                 # baca data Firebase & GPS
+│   └── lib/                   # firebase, haversine, gemini, validasi jawaban
+└── .env.example
+```
+
+## Menjalankan
+
+1. Install dependensi:
    ```bash
    npm install
    ```
-
-2. Start the app
-
+2. Buat project di [Firebase Console](https://console.firebase.google.com):
+   - Authentication: aktifkan **Email/Password**.
+   - Realtime Database: buat database, lalu menu titik tiga, **Import JSON**, pilih `firebase/database-seed.json`.
+   - Tab **Rules**: tempel isi `firebase/database.rules.json`, lalu **Publish**.
+   - Project settings, Your apps, tambahkan **Web app**, salin konfigurasinya.
+3. Salin `.env.example` menjadi `.env`, isi konfigurasi Firebase dan (opsional) kunci Gemini dari [Google AI Studio](https://aistudio.google.com/apikey).
+4. Jalankan:
    ```bash
    npx expo start
    ```
+   Pindai QR dengan Expo Go di HP, atau tekan `a` untuk emulator Android.
 
-In the output, you'll find options to open the app in a
+## Catatan
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Mode Demo** di pojok peta membuka semua titik tanpa harus berada di Kotagede (untuk presentasi).
+- Jika kunci Gemini kosong atau internet bermasalah, NPC memakai dialog cadangan dari database, sehingga misi tetap bisa diselesaikan.
+- Jawaban teka-teki diperiksa di aplikasi dengan kata kunci, bukan oleh AI.
+- Kunci API di `EXPO_PUBLIC_...` tetap ikut terbawa di aplikasi. Untuk produksi, panggilan Gemini sebaiknya lewat server.
