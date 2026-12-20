@@ -94,6 +94,7 @@ export default function PetaScreen() {
         user={position ? { lat: position.lat, lng: position.lng } : null}
         simulated={demo}
         selectedId={selected?.quest.id ?? null}
+        padding={{ top: insets.top + 84, bottom: bottomPad + 250 }}
         onSelectQuest={setSelectedId}
       />
 

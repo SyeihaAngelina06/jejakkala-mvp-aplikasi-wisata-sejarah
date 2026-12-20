@@ -38,6 +38,8 @@ export type MapState = {
   user: LatLng | null;
   simulated: boolean;
   selectedId: string | null;
+  /** Ruang yang tertutup elemen di atas peta (px), agar marker tidak tersembunyi */
+  padding: { top: number; bottom: number };
 };
 
 export type LeafletMapHandle = { focusUser: () => void; fitAll: () => void };
@@ -45,7 +47,7 @@ export type LeafletMapHandle = { focusUser: () => void; fitAll: () => void };
 type Props = MapState & { onSelectQuest: (id: string) => void };
 
 export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
-  { quests, notes, user, simulated, selectedId, onSelectQuest },
+  { quests, notes, user, simulated, selectedId, padding, onSelectQuest },
   ref,
 ) {
   const webRef = useRef<WebViewHandle>(null);
@@ -60,9 +62,9 @@ export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMa
 
   useEffect(() => {
     if (!loaded) return;
-    const state: MapState = { quests, notes, user, simulated, selectedId };
+    const state: MapState = { quests, notes, user, simulated, selectedId, padding };
     run(`window.jk && window.jk.update(${JSON.stringify(state)})`);
-  }, [loaded, quests, notes, user, simulated, selectedId]);
+  }, [loaded, quests, notes, user, simulated, selectedId, padding.top, padding.bottom]);
 
   function handleMessage(event: WebViewMessageEvent) {
     try {
@@ -109,6 +111,8 @@ const MAP_HTML = `<!DOCTYPE html>
     }
     .leaflet-control-layers { border-radius: 10px; border: 1px solid ${Colors.jatiTerang} !important; }
     .leaflet-control-layers-expanded { padding: 8px 12px; }
+    .leaflet-top { margin-top: var(--top-pad, 120px); }
+    .leaflet-bottom { margin-bottom: var(--bottom-pad, 320px); }
     .leaflet-control-attribution { background: rgba(28,18,12,.75) !important; color: ${Colors.gadingRedup}; }
     .leaflet-control-attribution a { color: ${Colors.prada}; }
 
@@ -147,8 +151,9 @@ const MAP_HTML = `<!DOCTYPE html>
       maxZoom: 19,
       attribution: 'Tiles &copy; Esri'
     });
-    L.control.layers({ 'OpenStreetMap': osm, 'Citra Satelit (ESRI)': esri }, null, { position: 'bottomleft' }).addTo(map);
-    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+    // Kontrol di kanan atas, di bawah kartu judul (bagian bawah layar tertutup lembar detail)
+    L.control.layers({ 'OpenStreetMap': osm, 'Citra Satelit (ESRI)': esri }, null, { position: 'topright' }).addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
 
     var questLayer = L.layerGroup().addTo(map);
     var noteLayer = L.layerGroup().addTo(map);
@@ -164,7 +169,11 @@ const MAP_HTML = `<!DOCTYPE html>
     function fitAll() {
       if (!last || !last.quests.length) return;
       var pts = last.quests.map(function (q) { return [q.lat, q.lng]; });
-      map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 17 });
+      map.fitBounds(L.latLngBounds(pts), {
+        paddingTopLeft: [40, (last.padding ? last.padding.top : 120) + 20],
+        paddingBottomRight: [40, (last.padding ? last.padding.bottom : 320) + 20],
+        maxZoom: 17
+      });
     }
 
     function focusUser() {
@@ -173,6 +182,10 @@ const MAP_HTML = `<!DOCTYPE html>
 
     function update(state) {
       last = state;
+      if (state.padding) {
+        document.documentElement.style.setProperty('--top-pad', state.padding.top + 'px');
+        document.documentElement.style.setProperty('--bottom-pad', state.padding.bottom + 'px');
+      }
       questLayer.clearLayers();
       if (radiusCircle) { map.removeLayer(radiusCircle); radiusCircle = null; }
 
