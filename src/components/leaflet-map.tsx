@@ -30,8 +30,11 @@ export type MapQuest = {
   state: 'done' | 'open' | 'far';
 };
 
+export type MapNote = { id: string; title: string; lat: number; lng: number };
+
 export type MapState = {
   quests: MapQuest[];
+  notes: MapNote[];
   user: LatLng | null;
   simulated: boolean;
   selectedId: string | null;
@@ -42,7 +45,7 @@ export type LeafletMapHandle = { focusUser: () => void; fitAll: () => void };
 type Props = MapState & { onSelectQuest: (id: string) => void };
 
 export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
-  { quests, user, simulated, selectedId, onSelectQuest },
+  { quests, notes, user, simulated, selectedId, onSelectQuest },
   ref,
 ) {
   const webRef = useRef<WebViewHandle>(null);
@@ -57,9 +60,9 @@ export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMa
 
   useEffect(() => {
     if (!loaded) return;
-    const state: MapState = { quests, user, simulated, selectedId };
+    const state: MapState = { quests, notes, user, simulated, selectedId };
     run(`window.jk && window.jk.update(${JSON.stringify(state)})`);
-  }, [loaded, quests, user, simulated, selectedId]);
+  }, [loaded, quests, notes, user, simulated, selectedId]);
 
   function handleMessage(event: WebViewMessageEvent) {
     try {
@@ -118,6 +121,12 @@ const MAP_HTML = `<!DOCTYPE html>
     .q.done { background: ${Colors.daun}; color: ${Colors.malam}; border: 2px solid ${Colors.gading}; }
     .q.sel  { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(201,162,75,.35), 0 2px 8px rgba(0,0,0,.5); }
 
+    /* Catatan jurnal: belah ketupat kecil */
+    .note { width: 14px; height: 14px; transform: rotate(45deg); background: ${Colors.gading};
+            border: 2px solid ${Colors.malam}; box-sizing: border-box; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: ${Colors.jati}; color: ${Colors.gading}; }
+    .leaflet-popup-content { margin: 10px 14px; font: 600 13px sans-serif; }
+
     /* Posisi pemain */
     .me { width: 18px; height: 18px; border-radius: 50%; background: #5DA9E9;
           border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 6px rgba(93,169,233,.25); }
@@ -142,6 +151,7 @@ const MAP_HTML = `<!DOCTYPE html>
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
     var questLayer = L.layerGroup().addTo(map);
+    var noteLayer = L.layerGroup().addTo(map);
     var userMarker = null;
     var radiusCircle = null;
     var last = null;
@@ -187,6 +197,14 @@ const MAP_HTML = `<!DOCTYPE html>
             fillColor: '${Colors.prada}', fillOpacity: 0.08
           }).addTo(map);
         }
+      });
+
+      noteLayer.clearLayers();
+      (state.notes || []).forEach(function (n) {
+        var nIcon = L.divIcon({ className: '', html: '<div class="note"></div>', iconSize: [14, 14], iconAnchor: [7, 7] });
+        var popup = document.createElement('div');
+        popup.textContent = n.title; // textContent: aman dari HTML di judul catatan
+        L.marker([n.lat, n.lng], { icon: nIcon, title: n.title }).bindPopup(popup).addTo(noteLayer);
       });
 
       if (state.user) {

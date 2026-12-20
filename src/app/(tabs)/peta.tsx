@@ -1,17 +1,18 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LeafletMap, type LeafletMapHandle, type MapQuest } from '@/components/leaflet-map';
 import { Button, Notice, Txt } from '@/components/ui';
 import { BottomTabInset, Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { DEMO_POSITION, useDemoMode } from '@/hooks/use-demo-mode';
-import { useQuests, useUserProfile } from '@/hooks/use-firebase-data';
+import { useJurnal, useQuests, useUserProfile } from '@/hooks/use-firebase-data';
 import { useLocation } from '@/hooks/use-location';
 import { useAuth } from '@/lib/auth-context';
 import { formatDistance, googleMapsRouteUrl, haversineMeters, UNLOCK_RADIUS_M } from '@/lib/geo';
+import { parseCoordinates } from '@/lib/jurnal';
 
 const CHAPTER_ID = 'kotagede';
 
@@ -22,6 +23,7 @@ export default function PetaScreen() {
   const { user } = useAuth();
   const { data: quests, loading, error } = useQuests(CHAPTER_ID);
   const { data: profile } = useUserProfile(user?.uid);
+  const { data: jurnal } = useJurnal(user?.uid);
   const { demo, toggle } = useDemoMode();
   const gps = useLocation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -60,8 +62,18 @@ export default function PetaScreen() {
     state: r.state,
   }));
 
+  // Catatan Jurnal Jejak ikut tampil di peta (Read dari CRUD)
+  const notes = useMemo(
+    () =>
+      jurnal.flatMap((j) => {
+        const p = parseCoordinates(j.coordinates);
+        return p ? [{ id: j.id, title: j.title, lat: p.lat, lng: p.lng }] : [];
+      }),
+    [jurnal],
+  );
+
   const doneCount = rows.filter((r) => r.done).length;
-  const bottomPad = (Platform.OS === 'ios' ? BottomTabInset : 0) + Spacing.three;
+  const bottomPad = BottomTabInset + Spacing.three;
 
   function openNavigation() {
     if (!selected) return;
@@ -78,6 +90,7 @@ export default function PetaScreen() {
       <LeafletMap
         ref={mapRef}
         quests={mapQuests}
+        notes={notes}
         user={position ? { lat: position.lat, lng: position.lng } : null}
         simulated={demo}
         selectedId={selected?.quest.id ?? null}
