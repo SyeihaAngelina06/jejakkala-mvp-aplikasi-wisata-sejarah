@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 
 import { SetupScreen } from '@/components/setup-screen';
 import { Colors, Fonts } from '@/constants/theme';
+import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { isFirebaseConfigured } from '@/lib/firebase';
 
 SplashScreen.preventAutoHideAsync();
@@ -49,17 +50,38 @@ export default function RootLayout() {
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
       {isFirebaseConfigured ? (
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: Colors.malam },
-            headerTintColor: Colors.prada,
-            headerTitleStyle: { fontFamily: Fonts.display, color: Colors.gading },
-            contentStyle: { backgroundColor: Colors.malam },
-          }}
-        />
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
       ) : (
         <SetupScreen />
       )}
     </ThemeProvider>
+  );
+}
+
+/** Guard login: halaman utama hanya untuk user yang sudah masuk (Stack.Protected) */
+function RootNavigator() {
+  const { user, initializing } = useAuth();
+  if (initializing) return null;
+  const loggedIn = !!user;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: Colors.malam },
+        headerTintColor: Colors.prada,
+        headerTitleStyle: { fontFamily: Fonts.display, color: Colors.gading },
+        contentStyle: { backgroundColor: Colors.malam },
+        headerShadowVisible: false,
+      }}>
+      <Stack.Protected guard={loggedIn}>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!loggedIn}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="register" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
