@@ -1,0 +1,154 @@
+{
+  "chapters": {
+    "kotagede": {
+      "order": 1,
+      "title": "Misteri Kotagede",
+      "area": "Kotagede, Yogyakarta",
+      "tagline": "Bekas ibu kota Mataram Islam. Lorong-lorong sempitnya menyimpan cerita lebih dari empat abad.",
+      "status": "active",
+      "questCount": 4,
+      "center": { "lat": -7.8215, "lng": 110.3962 },
+      "zoom": 15
+    },
+    "kotabaru": {
+      "order": 2,
+      "title": "Jejak Kolonial Kotabaru",
+      "area": "Kotabaru, Yogyakarta",
+      "tagline": "Kawasan hunian Belanda awal abad ke-20 dengan jalan melengkung dan rumah bergaya indis.",
+      "status": "soon",
+      "questCount": 0
+    },
+    "sumbu-filosofis": {
+      "order": 3,
+      "title": "Sumbu Filosofis Yogyakarta",
+      "area": "Tugu, Kraton, Panggung Krapyak",
+      "tagline": "Garis imajiner yang ditetapkan UNESCO sebagai Warisan Dunia pada 2023.",
+      "status": "soon",
+      "questCount": 0
+    }
+  },
+  "quests": {
+    "kotagede": {
+      "masjid-gedhe": {
+        "order": 1,
+        "name": "Masjid Gedhe Mataram",
+        "lat": -7.8294,
+        "lng": 110.3982,
+        "points": 100,
+        "npc": {
+          "name": "Ki Ageng Penjaga Gapura",
+          "role": "Penjaga gapura paduraksa sejak masa Panembahan Senopati",
+          "persona": "Sesepuh bijak yang tenang, suka berpantun pendek dan menyapa pengunjung dengan sebutan 'Kisanak'."
+        },
+        "facts": {
+          "0": "Masjid tertua di Yogyakarta, dibangun pada masa Panembahan Senopati sekitar akhir abad ke-16.",
+          "1": "Gapuranya berbentuk paduraksa bergaya Hindu-Jawa, tanda akulturasi budaya Hindu dan Islam.",
+          "2": "Di sebelah selatan masjid ada Makam Raja-Raja Mataram, termasuk Panembahan Senopati dan Ki Ageng Pemanahan.",
+          "3": "Peziarah makam wajib mengenakan pakaian adat Jawa."
+        },
+        "intro": "Sugeng rawuh, Kisanak. Gapura batu yang kau lewati ini berbentuk paduraksa, bergaya Hindu-Jawa, padahal ia menjaga sebuah masjid. Begitulah Mataram menyatukan dua dunia. Masjid ini yang tertua di Yogyakarta, berdiri sejak akhir abad ke-16. Di balik temboknya, para raja pertama Mataram beristirahat.",
+        "riddle": {
+          "question": "Di kompleks ini bersemayam pendiri Kerajaan Mataram Islam. Nama kecilnya Danang Sutawijaya. Apa gelar raja itu?",
+          "keywords": { "0": "senopati", "1": "senapati", "2": "sutawijaya" },
+          "hint": "Gelarnya diawali kata Panembahan.",
+          "answer": "Panembahan Senopati"
+        },
+        "badge": {
+          "id": "kepeng-gapura",
+          "name": "Kepeng Gapura",
+          "description": "Membuka rahasia gapura paduraksa Masjid Gedhe Mataram."
+        }
+      },
+      "pasar-legi": {
+        "order": 2,
+        "name": "Pasar Legi Kotagede",
+        "lat": -7.8286,
+        "lng": 110.4,
+        "points": 100,
+        "npc": {
+          "name": "Mbok Bakul Rempah 1920",
+          "role": "Pedagang rempah yang sudah berjualan sejak zaman simbahnya",
+          "persona": "Ramah, cerewet, suka menawarkan dagangan sambil bercerita, menyapa pengunjung dengan 'Nak' atau 'Cah Bagus/Cah Ayu'."
+        },
+        "facts": {
+          "0": "Pasar Kotagede sudah ada sejak masa awal Mataram pada abad ke-16 dan sering disebut pasar tertua di Yogyakarta.",
+          "1": "Disebut Pasar Legi karena paling ramai pada hari pasaran Legi dalam kalender Jawa.",
+          "2": "Kalender Jawa mengenal lima hari pasaran: Legi, Pahing, Pon, Wage, dan Kliwon.",
+          "3": "Di sekitar pasar dijual jajanan khas Kotagede seperti kipo dan yangko."
+        },
+        "intro": "Monggo, Nak, mampir dulu! Pasar ini sudah ramai sejak Mataram baru berdiri, jauh sebelum Mbok lahir. Orang menyebutnya Pasar Legi, sebab paling riuh tiap hari pasaran Legi. Sambil lewat, cicipi kipo, kue mungil isi kelapa gula jawa khas sini.",
+        "riddle": {
+          "question": "Pasar ini dinamai dari hari pasaran Legi. Kalender Jawa punya lima hari pasaran. Sebutkan satu hari pasaran lain selain Legi!",
+          "keywords": { "0": "pahing", "1": "pon", "2": "wage", "3": "kliwon" },
+          "hint": "Salah satunya dipakai untuk menyebut malam Jumat yang dianggap keramat: malam Jumat ...",
+          "answer": "Pahing, Pon, Wage, atau Kliwon"
+        },
+        "badge": {
+          "id": "kepeng-pasaran",
+          "name": "Kepeng Pasaran",
+          "description": "Menguasai hitungan hari pasaran di pasar tertua Yogyakarta."
+        }
+      },
+      "between-two-gates": {
+        "order": 3,
+        "name": "Between Two Gates",
+        "lat": -7.8299,
+        "lng": 110.3991,
+        "points": 100,
+        "npc": {
+          "name": "Arsitek Lorong Waktu",
+          "role": "Arsitek misterius yang bisa berjalan menembus zaman",
+          "persona": "Penuh teka-teki, suka berbicara tentang ruang, pintu, dan waktu; antusias saat membahas detail bangunan."
+        },
+        "facts": {
+          "0": "Terletak di Kampung Alun-Alun, Kotagede, berupa lorong sempit di antara deretan rumah tradisional Jawa.",
+          "1": "Disebut Between Two Gates karena lorongnya diapit dua gerbang yang saling berhadapan.",
+          "2": "Warga setempat menyebut gerbang yang saling berhadapan ini Lawang Pethuk, artinya pintu yang bertemu.",
+          "3": "Rumah-rumah di lorong ini dibangun keluarga-keluarga Kotagede sekitar abad ke-19 dan masih dihuni hingga kini."
+        },
+        "intro": "Ah, penjelajah waktu lain! Lihat sekelilingmu: lorong ini diapit dua gerbang yang saling menatap. Di baliknya, rumah-rumah Jawa abad ke-19 berderet rapat, berbagi jalan dan berbagi cerita. Turis menamainya Between Two Gates, tapi warga punya nama sendiri.",
+        "riddle": {
+          "question": "Warga Kotagede punya sebutan Jawa untuk dua gerbang yang saling 'bertemu' ini: Lawang ...?",
+          "keywords": { "0": "pethuk", "1": "petuk", "2": "methuk", "3": "metuk" },
+          "hint": "Kata Jawanya berarti 'bertemu' atau 'menjemput', diawali huruf P.",
+          "answer": "Lawang Pethuk"
+        },
+        "badge": {
+          "id": "kepeng-lawang",
+          "name": "Kepeng Lawang",
+          "description": "Melintasi lorong di antara dua gerbang yang saling bertemu."
+        }
+      },
+      "warungboto": {
+        "order": 4,
+        "name": "Situs Warungboto",
+        "lat": -7.8103,
+        "lng": 110.3932,
+        "points": 100,
+        "npc": {
+          "name": "Prajurit Taman Raja",
+          "role": "Prajurit kraton penjaga pesanggrahan dan kolam pemandian raja",
+          "persona": "Tegas, disiplin, tapi bangga dan hangat ketika menceritakan kejayaan taman raja; menyapa pengunjung dengan 'Prajurit muda'."
+        },
+        "facts": {
+          "0": "Situs Warungboto adalah Pesanggrahan Rejowinangun, tempat peristirahatan dan pemandian keluarga Kraton Yogyakarta.",
+          "1": "Dibangun oleh Sri Sultan Hamengku Buwono II saat masih menjadi putra mahkota, pada akhir abad ke-18.",
+          "2": "Airnya berasal dari mata air Umbul Winangun.",
+          "3": "Bangunannya rusak akibat gempa Yogyakarta 2006 lalu dipugar pada 2015 sampai 2016."
+        },
+        "intro": "Siap, prajurit muda! Kau berdiri di Pesanggrahan Rejowinangun. Dahulu keluarga raja beristirahat dan berendam di kolam yang dialiri mata air Umbul Winangun. Gempa 2006 sempat meruntuhkan dindingnya, tapi kini ia berdiri lagi setelah dipugar.",
+        "riddle": {
+          "question": "Sultan Yogyakarta keberapa yang membangun pesanggrahan ini saat masih menjadi putra mahkota? Jawab dengan angka atau nama lengkapnya.",
+          "keywords": { "0": "ii", "1": "2", "2": "kedua" },
+          "hint": "Ia putra Sultan Hamengku Buwono I.",
+          "answer": "Sri Sultan Hamengku Buwono II"
+        },
+        "badge": {
+          "id": "kepeng-umbul",
+          "name": "Kepeng Umbul",
+          "description": "Menjaga rahasia kolam pemandian raja di Warungboto."
+        }
+      }
+    }
+  }
+}
