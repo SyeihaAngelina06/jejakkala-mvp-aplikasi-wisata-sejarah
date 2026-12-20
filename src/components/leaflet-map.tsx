@@ -1,0 +1,206 @@
+/**
+ * Peta LeafletJS di dalam WebView (dikembangkan dari Acara 11).
+ *
+ * Komunikasi dua arah:
+ * - React Native -> peta: injectJavaScript memanggil window.jk.update(state)
+ * - Peta -> React Native: window.ReactNativeWebView.postMessage(...) saat marker ditekan
+ */
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ComponentType, type Ref } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { WebView as RNWebView, type WebViewMessageEvent } from 'react-native-webview';
+
+import { Colors } from '@/constants/theme';
+import { UNLOCK_RADIUS_M } from '@/lib/geo';
+import type { LatLng } from '@/lib/types';
+
+type WebViewHandle = { injectJavaScript: (script: string) => void };
+
+/**
+ * Tipe props react-native-webview 14 bentrok dengan tipe React Native 0.88
+ * (hasil gabungannya menjadi `never`), jadi komponennya diberi tipe ulang.
+ */
+const WebView = RNWebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<WebViewHandle> }>;
+
+export type MapQuest = {
+  id: string;
+  order: number;
+  name: string;
+  lat: number;
+  lng: number;
+  state: 'done' | 'open' | 'far';
+};
+
+export type MapState = {
+  quests: MapQuest[];
+  user: LatLng | null;
+  simulated: boolean;
+  selectedId: string | null;
+};
+
+export type LeafletMapHandle = { focusUser: () => void; fitAll: () => void };
+
+type Props = MapState & { onSelectQuest: (id: string) => void };
+
+export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
+  { quests, user, simulated, selectedId, onSelectQuest },
+  ref,
+) {
+  const webRef = useRef<WebViewHandle>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  const run = (js: string) => webRef.current?.injectJavaScript(`${js}; true;`);
+
+  useImperativeHandle(ref, () => ({
+    focusUser: () => run('window.jk && window.jk.focusUser()'),
+    fitAll: () => run('window.jk && window.jk.fitAll()'),
+  }));
+
+  useEffect(() => {
+    if (!loaded) return;
+    const state: MapState = { quests, user, simulated, selectedId };
+    run(`window.jk && window.jk.update(${JSON.stringify(state)})`);
+  }, [loaded, quests, user, simulated, selectedId]);
+
+  function handleMessage(event: WebViewMessageEvent) {
+    try {
+      const msg = JSON.parse(event.nativeEvent.data);
+      if (msg.type === 'select' && typeof msg.id === 'string') onSelectQuest(msg.id);
+    } catch {
+      // abaikan pesan yang bukan JSON
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      <WebView
+        ref={webRef}
+        originWhitelist={['*']}
+        source={{ html: MAP_HTML, baseUrl: 'https://jejakkala.local/' }}
+        onLoadEnd={() => setLoaded(true)}
+        onMessage={handleMessage}
+        style={styles.webview}
+        javaScriptEnabled
+        domStorageEnabled
+        setSupportMultipleWindows={false}
+      />
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.malam },
+  webview: { flex: 1, backgroundColor: Colors.malam },
+});
+
+const MAP_HTML = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: ${Colors.malam}; }
+    .leaflet-container { font-family: sans-serif; }
+    .leaflet-control-layers, .leaflet-bar a {
+      background: ${Colors.jati}; color: ${Colors.gading}; border-color: ${Colors.jatiTerang};
+    }
+    .leaflet-control-layers { border-radius: 10px; border: 1px solid ${Colors.jatiTerang} !important; }
+    .leaflet-control-layers-expanded { padding: 8px 12px; }
+    .leaflet-control-attribution { background: rgba(28,18,12,.75) !important; color: ${Colors.gadingRedup}; }
+    .leaflet-control-attribution a { color: ${Colors.prada}; }
+
+    /* Penanda misi: cincin emas bernomor urut */
+    .q { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center;
+         justify-content: center; font: 600 15px Georgia, serif; box-sizing: border-box;
+         box-shadow: 0 2px 6px rgba(0,0,0,.45); transition: transform .15s; }
+    .q.open { background: ${Colors.prada}; color: ${Colors.malam}; border: 2px solid ${Colors.gading}; }
+    .q.far  { background: ${Colors.malam}; color: ${Colors.prada}; border: 2px solid ${Colors.prada}; }
+    .q.done { background: ${Colors.daun}; color: ${Colors.malam}; border: 2px solid ${Colors.gading}; }
+    .q.sel  { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(201,162,75,.35), 0 2px 8px rgba(0,0,0,.5); }
+
+    /* Posisi pemain */
+    .me { width: 18px; height: 18px; border-radius: 50%; background: #5DA9E9;
+          border: 3px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 6px rgba(93,169,233,.25); }
+    .me.sim { background: ${Colors.wedelTerang}; border-style: dashed; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var map = L.map('map', { zoomControl: false }).setView([-7.8215, 110.3962], 15);
+
+    var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    var esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri'
+    });
+    L.control.layers({ 'OpenStreetMap': osm, 'Citra Satelit (ESRI)': esri }, null, { position: 'bottomleft' }).addTo(map);
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+    var questLayer = L.layerGroup().addTo(map);
+    var userMarker = null;
+    var radiusCircle = null;
+    var last = null;
+    var fitted = false;
+
+    function send(msg) {
+      if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+    }
+
+    function fitAll() {
+      if (!last || !last.quests.length) return;
+      var pts = last.quests.map(function (q) { return [q.lat, q.lng]; });
+      map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 17 });
+    }
+
+    function focusUser() {
+      if (last && last.user) map.setView([last.user.lat, last.user.lng], 17);
+    }
+
+    function update(state) {
+      last = state;
+      questLayer.clearLayers();
+      if (radiusCircle) { map.removeLayer(radiusCircle); radiusCircle = null; }
+
+      state.quests.forEach(function (q) {
+        var selected = q.id === state.selectedId;
+        var label = q.state === 'done' ? '&#10003;' : q.order;
+        var icon = L.divIcon({
+          className: '',
+          html: '<div class="q ' + q.state + (selected ? ' sel' : '') + '">' + label + '</div>',
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        });
+        var m = L.marker([q.lat, q.lng], { icon: icon, title: q.name, zIndexOffset: selected ? 1000 : 0 });
+        m.on('click', function () { send({ type: 'select', id: q.id }); });
+        questLayer.addLayer(m);
+
+        if (selected) {
+          // Lingkaran radius buka misi (${UNLOCK_RADIUS_M} m)
+          radiusCircle = L.circle([q.lat, q.lng], {
+            radius: ${UNLOCK_RADIUS_M},
+            color: '${Colors.prada}', weight: 1.5, dashArray: '6 6',
+            fillColor: '${Colors.prada}', fillOpacity: 0.08
+          }).addTo(map);
+        }
+      });
+
+      if (state.user) {
+        var meIcon = L.divIcon({ className: '', html: '<div class="me' + (state.simulated ? ' sim' : '') + '"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+        if (!userMarker) userMarker = L.marker([state.user.lat, state.user.lng], { icon: meIcon, zIndexOffset: 2000 }).addTo(map);
+        else { userMarker.setLatLng([state.user.lat, state.user.lng]); userMarker.setIcon(meIcon); }
+      } else if (userMarker) {
+        map.removeLayer(userMarker); userMarker = null;
+      }
+
+      if (!fitted && state.quests.length) { fitAll(); fitted = true; }
+    }
+
+    window.jk = { update: update, fitAll: fitAll, focusUser: focusUser };
+  </script>
+</body>
+</html>`;
