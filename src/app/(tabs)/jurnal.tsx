@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, FlatList, Linking, Pressable, RefreshControl,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Notice, Txt } from '@/components/ui';
-import { BottomTabInset, Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useJurnal } from '@/hooks/use-firebase-data';
 import { useAuth } from '@/lib/auth-context';
 import { googleMapsRouteUrl } from '@/lib/geo';
@@ -156,7 +156,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.malam },
   list: {
     padding: Spacing.four,
-    paddingBottom: BottomTabInset + 120,
+    // Ruang untuk tombol + agar item terakhir tidak tertutup
+    paddingBottom: 88,
     gap: Spacing.three,
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -176,8 +177,9 @@ const styles = StyleSheet.create({
   coords: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, alignSelf: 'flex-start' },
   fab: {
     position: 'absolute',
-    right: Spacing.four,
-    bottom: BottomTabInset + Spacing.four,
+    // Menempel di pojok kanan bawah; bilah tab sudah disisihkan NativeTabs
+    right: Spacing.three,
+    bottom: Spacing.three,
     width: 58,
     height: 58,
     borderRadius: 29,
