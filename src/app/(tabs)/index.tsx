@@ -132,7 +132,7 @@ function JourneyStop({
           style={[styles.card, styles.cardLocked]}
           accessibilityLabel={`Chapter ${numeral}: ${chapter.title}. Coming soon, masih terkunci.`}>
           <View style={styles.lockedHead}>
-            <Txt variant="tiny" color={Colors.wedelTerang}>
+            <Txt variant="tiny" color={Colors.wedelTerang} style={styles.lockedArea}>
               {chapter.area}
             </Txt>
             <View style={styles.soonChip}>
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   numeral: { fontFamily: Fonts.display, fontSize: 16, lineHeight: 20 },
   line: { flex: 1, width: 2, backgroundColor: Colors.pradaRedup, marginVertical: Spacing.one },
   lineLocked: { backgroundColor: Colors.wedel },
-  card: { flex: 1, marginBottom: Spacing.four, padding: Spacing.four, gap: Spacing.one },
+  card: { flex: 1, minWidth: 0, marginBottom: Spacing.four, padding: Spacing.four, gap: Spacing.one },
   cardActive: {
     backgroundColor: Colors.jati,
     borderRadius: Radius.card,
@@ -206,8 +206,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.wedel,
     paddingVertical: Spacing.three,
   },
-  lockedHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  soonChip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  lockedHead: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  // Teks area membungkus ke baris berikutnya; chip tidak pernah menyusut
+  lockedArea: { flex: 1, flexShrink: 1 },
+  soonChip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 0 },
   track: { height: 6, borderRadius: 3, backgroundColor: Colors.jatiTerang, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: Colors.prada, borderRadius: 3 },
 });
