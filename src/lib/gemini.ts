@@ -72,6 +72,9 @@ export async function askNpc(
   signal?.addEventListener('abort', onOuterAbort);
   const startedAt = Date.now();
   let outcome = 'gagal';
+  // Detail kegagalan untuk log: kode HTTP dan pesan error dari Gemini
+  let httpStatus: number | null = null;
+  let errorDetail: string | null = null;
 
   try {
     const res = await fetch(ENDPOINT, {
@@ -85,8 +88,10 @@ export async function askNpc(
       }),
     });
 
+    httpStatus = res.status;
     const json = await res.json().catch(() => null);
     if (!res.ok) {
+      errorDetail = json?.error?.message ?? null;
       throw new Error(json?.error?.message ?? `Gemini error ${res.status}`);
     }
     const text: string | undefined = json?.candidates?.[0]?.content?.parts
@@ -102,11 +107,18 @@ export async function askNpc(
       outcome = 'timeout';
       throw new Error(`Gemini tidak menjawab dalam ${GEMINI_TIMEOUT_MS / 1000} detik`);
     }
+    errorDetail ??= (e as Error).message;
     throw e;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onOuterAbort);
     const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
-    console.log(`[JejakKala] Gemini ${MODEL}: ${outcome} dalam ${seconds} s`);
+    if (outcome === 'ok') {
+      console.log(`[JejakKala] Gemini ${MODEL}: ok dalam ${seconds} s`);
+    } else {
+      console.log(
+        `[JejakKala] Gemini ${MODEL}: ${outcome} dalam ${seconds} s, HTTP ${httpStatus ?? '-'}, pesan: ${errorDetail ?? '-'}`,
+      );
+    }
   }
 }
