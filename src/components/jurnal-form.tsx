@@ -1,7 +1,6 @@
 /**
  * Form jurnal yang dipakai halaman tambah & edit (dikembangkan dari Acara 10 & 12).
  */
-import * as Location from 'expo-location';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -9,6 +8,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Button, Field, Notice } from '@/components/ui';
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
 import { parseCoordinates, type JurnalInput } from '@/lib/jurnal';
+import { getPositionOnce } from '@/lib/location';
 
 export function JurnalForm({
   initial,
@@ -28,38 +28,18 @@ export function JurnalForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  // Ambil koordinat GPS saat ini (sama seperti getCoordinates di Acara 10)
+  // Ambil koordinat GPS saat ini lewat fungsi bersama (timeout 8 detik, fallback posisi terakhir)
   async function getCoordinates() {
     setError('');
     setLocating(true);
-    try {
-      if (!(await Location.hasServicesEnabledAsync())) {
-        setError('GPS mati. Aktifkan layanan lokasi lalu coba lagi.');
-        return;
-      }
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setError('Izin lokasi ditolak. Isi koordinat secara manual.');
-        return;
-      }
-      let loc: Location.LocationObject | null = null;
-      try {
-        loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      } catch {
-        // Fallback jika GPS lemah / emulator
-        loc = await Location.getLastKnownPositionAsync({});
-      }
-      if (!loc) {
-        setError('Lokasi belum didapat. Tunggu sinyal GPS lalu coba lagi.');
-        return;
-      }
-      setCoordinates(`${loc.coords.latitude.toFixed(6)},${loc.coords.longitude.toFixed(6)}`);
-      setAccuration(loc.coords.accuracy != null ? `${loc.coords.accuracy.toFixed(1)} m` : '-');
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLocating(false);
+    const res = await getPositionOnce();
+    setLocating(false);
+    if (!res.ok) {
+      setError(res.message);
+      return;
     }
+    setCoordinates(`${res.lat.toFixed(6)},${res.lng.toFixed(6)}`);
+    setAccuration(res.accuracy != null ? `${res.accuracy.toFixed(1)} m` : '-');
   }
 
   async function handleSubmit() {
