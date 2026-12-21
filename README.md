@@ -9,14 +9,14 @@ Dibangun dari materi praktikum Pemrograman Geospasial Perangkat Bergerak Lanjut
 
 ## Fitur
 
-| Halaman | Isi | Materi praktikum |
+| Halaman | Isi | 
 |---|---|---|
-| Login & Register | Firebase Auth email/password | Acara 3–4 |
-| Beranda | Daftar chapter dan progres misi | Acara 8–9 (komponen, tab) |
-| Peta Quest | Leaflet (OSM + ESRI World Imagery) di WebView, jarak Haversine dari GPS, Mode Demo, Navigasi Google Maps | Acara 4, 10, 11 |
-| Chat NPC | Roleplay NPC dengan Gemini API, teka-teki, simpan poin & lencana | Pengembangan |
-| Buku Jejak | CRUD Acara 10–12 dengan tema petualangan: catat temuan ("jejak") di tempat bersejarah beserta koordinat GPS, tampil di peta sebagai belah ketupat. Data tetap di `jurnal/{uid}`; membuat jejak tidak memberi poin | Acara 10–12 |
-| Profil | Nama, total poin, koleksi lencana | Acara 9 |
+| Login & Register | Firebase Auth email/password | 
+| Beranda | Daftar chapter dan progres misi | 
+| Peta Quest | Leaflet (OSM + ESRI World Imagery) di WebView, jarak Haversine dari GPS, Mode Demo, Navigasi Google Maps | 
+| Chat NPC | Roleplay NPC dengan Gemini API, teka-teki, simpan poin & lencana |
+| Buku Jejak | CRUD Acara 10–12 dengan tema petualangan: catat temuan ("jejak") di tempat bersejarah beserta koordinat GPS, tampil di peta sebagai belah ketupat. Data tetap di `jurnal/{uid}`; membuat jejak tidak memberi poin | 
+| Profil | Nama, total poin, koleksi lencana |
 
 ## Struktur folder
 
