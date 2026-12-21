@@ -78,6 +78,13 @@ function MissionChat({ quest }: { quest: Quest }) {
   const [result, setResult] = useState<{ alreadyDone: boolean } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const wrongCount = useRef(0);
+
+  // Detail teknis mode offline hanya untuk pengembang, tidak ditampilkan ke pemain
+  useEffect(() => {
+    if (!isGeminiConfigured) {
+      console.log('[JejakKala] EXPO_PUBLIC_GEMINI_API_KEY kosong: NPC memakai intro, riddle, dan hint dari database.');
+    }
+  }, []);
   const started = useRef(false);
 
   /** Kirim riwayat ke Gemini; jika gagal, pakai teks cadangan dan beralih ke mode offline */
@@ -169,7 +176,7 @@ function MissionChat({ quest }: { quest: Quest }) {
             <Notice>
               {isGeminiConfigured
                 ? `AI sedang tidak bisa dihubungi (${aiError ?? 'koneksi gagal'}). NPC memakai cerita tersimpan, misi tetap bisa diselesaikan.`
-                : 'Kunci Gemini belum diisi. NPC memakai cerita tersimpan, misi tetap bisa diselesaikan.'}
+                : 'NPC bercerita dengan mode offline.'}
             </Notice>
           ) : null}
 
