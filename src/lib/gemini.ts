@@ -4,13 +4,13 @@
 import type { Quest } from './types';
 
 const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash';
+const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite';
 /**
  * Model cadangan, dipisah koma. Dicoba hanya jika model utama sibuk (503),
- * kena batas kuota (429), atau timeout. Default gemini-3.6-flash: gemini-3.7-flash
- * sudah deprecated dan otomatis dialihkan ke gemini-3.8-flash, jadi tidak berguna sebagai cadangan.
+ * kena batas kuota (429), atau timeout. Default gemini-3.8-flash: saat penuh model ini
+ * menolak cepat (sekitar 1 detik, 503), tidak menggantung sampai batas waktu.
  */
-const FALLBACK_MODELS = (process.env.EXPO_PUBLIC_GEMINI_FALLBACK_MODEL || 'gemini-3.6-flash')
+const FALLBACK_MODELS = (process.env.EXPO_PUBLIC_GEMINI_FALLBACK_MODEL || 'gemini-3.8-flash')
   .split(',')
   .map((m) => m.trim())
   .filter(Boolean);
@@ -23,7 +23,7 @@ const endpoint = (model: string) =>
 export const isGeminiConfigured = Boolean(API_KEY);
 
 /** Batas tunggu per percobaan (per model) */
-export const GEMINI_TIMEOUT_MS = 6000;
+export const GEMINI_TIMEOUT_MS = 8000;
 
 /** Galat Gemini beserta kode HTTP, agar bisa diputuskan perlu mencoba model cadangan atau tidak */
 export class GeminiError extends Error {

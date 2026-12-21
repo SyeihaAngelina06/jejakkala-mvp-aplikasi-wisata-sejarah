@@ -27,7 +27,8 @@ bertanya dulu: penguji mengharapkan teknologi yang diajarkan di praktikum.
 - Expo SDK 58, React Native 0.88, React 19.3, Expo Router (`src/app`), TypeScript strict
 - Firebase JS SDK 13: Authentication + Realtime Database (bukan Firestore)
 - LeafletJS 1.9.4 dari unpkg di dalam `react-native-webview`, basemap OpenStreetMap + ESRI World Imagery
-- Gemini REST `generateContent` lewat `fetch`, model dari `EXPO_PUBLIC_GEMINI_MODEL` (default `gemini-3.8-flash`)
+- Gemini REST `generateContent` lewat `fetch`, model dari `EXPO_PUBLIC_GEMINI_MODEL` (default `gemini-3.5-flash-lite`),
+  cadangan dari `EXPO_PUBLIC_GEMINI_FALLBACK_MODEL` (default `gemini-3.8-flash`), timeout 8 detik per percobaan
 - Ikon: `@expo/vector-icons/FontAwesome6`. Font: Marcellus (judul) + Plus Jakarta Sans (teks)
 - Konfigurasi di `.env` (lihat `.env.example`). `.env` tidak boleh di-commit.
 
