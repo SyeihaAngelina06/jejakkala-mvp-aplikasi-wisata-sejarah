@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LeafletMap, type LeafletMapHandle, type MapQuest } from '@/components/leaflet-map';
 import { Button, Notice, Txt } from '@/components/ui';
-import { BottomTabInset, Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing } from '@/constants/theme';
 import { DEMO_POSITION, useDemoMode } from '@/hooks/use-demo-mode';
 import { useJurnal, useQuests, useUserProfile } from '@/hooks/use-firebase-data';
 import { useLocation } from '@/hooks/use-location';
@@ -15,6 +15,10 @@ import { formatDistance, googleMapsRouteUrl, haversineMeters, UNLOCK_RADIUS_M } 
 import { parseCoordinates } from '@/lib/jurnal';
 
 const CHAPTER_ID = 'kotagede';
+/** Jarak kecil dari tepi bawah area peta (bilah tab sudah disisihkan NativeTabs) */
+const EDGE = 12;
+/** Tinggi kira-kira teks atribusi Leaflet di pojok kanan bawah */
+const ATTRIBUTION_H = 16;
 
 export default function PetaScreen() {
   const router = useRouter();
@@ -27,6 +31,7 @@ export default function PetaScreen() {
   const { demo, toggle } = useDemoMode();
   const gps = useLocation();
   const [selectedMission, setSelectedMission] = useState<string | null>(null);
+  const [sheetHeight, setSheetHeight] = useState(0);
 
   const progress = profile?.progress?.[CHAPTER_ID] ?? {};
   // Saat Mode Demo aktif, posisi pemain disimulasikan di Kotagede
@@ -68,7 +73,8 @@ export default function PetaScreen() {
   );
 
   const doneCount = rows.filter((r) => r.done).length;
-  const bottomPad = BottomTabInset + Spacing.three;
+  // Ruang bawah peta yang tertutup kartu misi (0 saat kartu tertutup)
+  const sheetSpace = selected && sheetHeight > 0 ? sheetHeight + EDGE : 0;
 
   function openNavigation() {
     if (!selected) return;
@@ -89,7 +95,7 @@ export default function PetaScreen() {
         user={position ? { lat: position.lat, lng: position.lng } : null}
         simulated={demo}
         selectedId={selected?.quest.id ?? null}
-        padding={{ top: insets.top + 84, bottom: selected ? bottomPad + 250 : bottomPad + 16 }}
+        padding={{ top: insets.top + 84, bottom: sheetSpace }}
         onSelectQuest={setSelectedMission}
         onDeselect={() => setSelectedMission(null)}
       />
@@ -135,14 +141,14 @@ export default function PetaScreen() {
       ) : null}
 
       {/* Tombol peta */}
-      <View style={[styles.fabs, { bottom: selected ? bottomPad + 236 : bottomPad + Spacing.three }]}>
+      <View style={[styles.fabs, { bottom: sheetSpace + ATTRIBUTION_H + EDGE }]}>
         <MapFab icon="location-crosshairs" label="Pusatkan ke posisiku" onPress={() => mapRef.current?.focusUser()} />
         <MapFab icon="expand" label="Tampilkan semua titik" onPress={() => mapRef.current?.fitAll()} />
       </View>
 
       {/* Status data: tampil hanya saat belum ada kartu detail */}
       {!selected && (loading || error || rows.length === 0) ? (
-        <View style={[styles.sheet, { marginBottom: bottomPad }]}>
+        <View style={styles.sheet}>
           {loading ? <ActivityIndicator color={Colors.prada} /> : null}
           {error ? <Notice tone="error">Gagal membaca titik misi: {error}</Notice> : null}
           {!loading && !error && rows.length === 0 ? (
@@ -153,7 +159,7 @@ export default function PetaScreen() {
 
       {/* Lembar bawah: detail titik, hanya setelah marker ditekan */}
       {selected ? (
-        <View style={[styles.sheet, { marginBottom: bottomPad }]}>
+        <View style={styles.sheet} onLayout={(e) => setSheetHeight(e.nativeEvent.layout.height)}>
           <Pressable
             onPress={() => setSelectedMission(null)}
             accessibilityRole="button"
@@ -290,7 +296,7 @@ const styles = StyleSheet.create({
   },
   demoCardOn: { backgroundColor: Colors.prada, borderColor: Colors.prada },
   gpsNotice: { position: 'absolute', left: Spacing.three, right: Spacing.three, gap: Spacing.two },
-  fabs: { position: 'absolute', right: Spacing.three, gap: Spacing.two },
+  fabs: { position: 'absolute', right: EDGE, gap: Spacing.two },
   fab: {
     width: 46,
     height: 46,
@@ -305,7 +311,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: Spacing.two,
     right: Spacing.two,
-    bottom: 0,
+    bottom: EDGE,
     backgroundColor: Colors.malam,
     borderRadius: Radius.sheet,
     borderWidth: 1,

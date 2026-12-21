@@ -113,8 +113,10 @@ const MAP_HTML = `<!DOCTYPE html>
     .leaflet-control-layers { border-radius: 10px; border: 1px solid ${Colors.jatiTerang} !important; }
     .leaflet-control-layers-expanded { padding: 8px 12px; }
     .leaflet-top { margin-top: var(--top-pad, 120px); }
-    .leaflet-bottom { margin-bottom: var(--bottom-pad, 320px); }
-    .leaflet-control-attribution { background: rgba(28,18,12,.75) !important; color: ${Colors.gadingRedup}; }
+    .leaflet-bottom { margin-bottom: var(--bottom-pad, 0px); }
+    /* Atribusi wajib (lisensi OSM/ESRI): diperkecil dan dirapatkan ke pojok kanan bawah */
+    .leaflet-control-attribution { background: rgba(28,18,12,.75) !important; color: ${Colors.gadingRedup};
+      font-size: 9px; line-height: 14px; padding: 1px 5px !important; margin: 0 !important; border-top-left-radius: 6px; }
     .leaflet-control-attribution a { color: ${Colors.prada}; }
 
     /* Penanda misi: cincin emas bernomor urut */
@@ -175,7 +177,7 @@ const MAP_HTML = `<!DOCTYPE html>
       var pts = last.quests.map(function (q) { return [q.lat, q.lng]; });
       map.fitBounds(L.latLngBounds(pts), {
         paddingTopLeft: [40, (last.padding ? last.padding.top : 120) + 20],
-        paddingBottomRight: [40, (last.padding ? last.padding.bottom : 320) + 20],
+        paddingBottomRight: [40, (last.padding ? last.padding.bottom : 0) + 40],
         maxZoom: 17
       });
     }
