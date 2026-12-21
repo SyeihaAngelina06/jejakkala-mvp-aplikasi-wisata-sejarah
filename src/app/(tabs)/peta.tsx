@@ -130,6 +130,7 @@ export default function PetaScreen() {
       {!demo && gps.message ? (
         <View style={[styles.gpsNotice, { top: insets.top + 84 }]}>
           <Notice tone="error">{gps.message}</Notice>
+          <Button title="Coba lagi" icon="rotate-right" variant="ghost" onPress={gps.retry} />
         </View>
       ) : null}
 
@@ -169,7 +170,9 @@ export default function PetaScreen() {
             </Txt>
           </View>
 
-          <StatusLine done={selected.done} inRange={selected.inRange} demo={demo} distance={selected.distance} />
+          <StatusLine done={selected.done} inRange={selected.inRange} demo={demo} distance={selected.distance}
+            accuracy={demo ? null : (gps.position?.accuracy ?? null)}
+          />
 
           <View style={styles.actions}>
             <Button
@@ -192,11 +195,13 @@ function StatusLine({
   inRange,
   demo,
   distance,
+  accuracy,
 }: {
   done: boolean;
   inRange: boolean;
   demo: boolean;
   distance: number | null;
+  accuracy: number | null;
 }) {
   let icon: 'circle-check' | 'person-walking' | 'unlock' | 'satellite-dish' = 'person-walking';
   let color: string = Colors.gadingRedup;
@@ -221,6 +226,7 @@ function StatusLine({
     icon = 'satellite-dish';
     text = 'Mencari posisimu lewat GPS...';
   }
+  if (accuracy != null && !done) text += ` Akurasi GPS ±${Math.round(accuracy)} m.`;
 
   return (
     <View style={styles.status}>
@@ -283,7 +289,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.pradaRedup,
   },
   demoCardOn: { backgroundColor: Colors.prada, borderColor: Colors.prada },
-  gpsNotice: { position: 'absolute', left: Spacing.three, right: Spacing.three },
+  gpsNotice: { position: 'absolute', left: Spacing.three, right: Spacing.three, gap: Spacing.two },
   fabs: { position: 'absolute', right: Spacing.three, gap: Spacing.two },
   fab: {
     width: 46,
