@@ -9,14 +9,14 @@ Dibangun dari materi praktikum Pemrograman Geospasial Perangkat Bergerak Lanjut
 
 ## Fitur
 
-| Halaman | Isi | 
-|---|---|---|
-| Login & Register | Firebase Auth email/password | 
-| Beranda | Daftar chapter dan progres misi | 
-| Peta Quest | Leaflet (OSM + ESRI World Imagery) di WebView, jarak Haversine dari GPS, Mode Demo, Navigasi Google Maps | 
-| Chat NPC | Roleplay NPC dengan Gemini API, teka-teki, simpan poin & lencana |
-| Buku Jejak | CRUD Acara 10–12 dengan tema petualangan: catat temuan ("jejak") di tempat bersejarah beserta koordinat GPS, tampil di peta sebagai belah ketupat. Data tetap di `jurnal/{uid}`; membuat jejak tidak memberi poin | 
-| Profil | Nama, total poin, koleksi lencana |
+| Halaman | Isi |
+|---|---|
+| Login & Register | Autentikasi Firebase email/password. Halaman utama hanya bisa dibuka setelah login. |
+| Beranda | Daftar chapter dengan progres misi. Chapter 1 (Misteri Kotagede) aktif, Chapter 2 dan 3 Coming Soon. |
+| Peta Quest | Peta Leaflet (OpenStreetMap dan ESRI World Imagery) dengan 4 titik misi. Jarak dihitung dari GPS dengan rumus Haversine, dan tombol Mulai Misi aktif jika jarak kurang dari 100 m. Ada Mode Demo untuk presentasi dan tombol Navigasi ke Google Maps. |
+| Chat NPC | Mengobrol dengan NPC bertenaga Gemini yang menceritakan sejarah lokasi dan memberi teka-teki. Jawaban benar memberi +100 poin dan satu lencana, tersimpan di Firebase. |
+| Buku Jejak | Catatan temuan di tempat bersejarah beserta koordinat GPS: tambah, lihat, ubah, dan hapus. Jejak tampil di peta sebagai belah ketupat. Data tersimpan di `jurnal/{uid}`, dan membuat jejak tidak memberi poin. |
+| Profil | Nama, total poin, dan koleksi lencana. |
 
 ## Struktur folder
 
