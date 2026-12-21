@@ -65,7 +65,12 @@ function MissionChat({ quest }: { quest: Quest }) {
   const playerName = profile?.displayName || user?.displayName || 'Penjelajah';
   const alreadyCompleted = !!profile?.progress?.[CHAPTER_ID]?.[quest.id];
 
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  // Sapaan pembuka + teka-teki langsung dari database, tanpa menunggu Gemini.
+  // Giliran pembuka tetap ada di riwayat agar Gemini tahu konteksnya di balasan berikutnya.
+  const [turns, setTurns] = useState<ChatTurn[]>(() => [
+    { role: 'user', text: '', prompt: OPENING_PROMPT(playerName, quest.name), hidden: true },
+    { role: 'model', text: `${quest.intro}\n\nNah, jawab teka-tekiku: ${quest.riddle.question}` },
+  ]);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [offline, setOffline] = useState(!isGeminiConfigured);
@@ -85,7 +90,6 @@ function MissionChat({ quest }: { quest: Quest }) {
       console.log('[JejakKala] EXPO_PUBLIC_GEMINI_API_KEY kosong: NPC memakai intro, riddle, dan hint dari database.');
     }
   }, []);
-  const started = useRef(false);
 
   /** Kirim riwayat ke Gemini; jika gagal, pakai teks cadangan dan beralih ke mode offline */
   async function talk(history: ChatTurn[], fallback: string) {
@@ -104,18 +108,6 @@ function MissionChat({ quest }: { quest: Quest }) {
     setTurns([...history, { role: 'model', text: reply }]);
     setThinking(false);
   }
-
-  // Sapaan pembuka NPC + teka-teki
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    talk(
-      [{ role: 'user', text: '', prompt: OPENING_PROMPT(playerName, quest.name), hidden: true }],
-      `${quest.intro}\n\nNah, jawab teka-tekiku: ${quest.riddle.question}`,
-    );
-    // hanya dijalankan sekali saat halaman dibuka
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function save() {
     if (!user) return;
