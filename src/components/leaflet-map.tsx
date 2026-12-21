@@ -30,7 +30,8 @@ export type MapQuest = {
   state: 'done' | 'open' | 'far';
 };
 
-export type MapNote = { id: string; title: string; lat: number; lng: number };
+/** Jejak dari Buku Jejak; note = cuplikan catatan untuk popup */
+export type MapNote = { id: string; title: string; note: string; lat: number; lng: number };
 
 export type MapState = {
   quests: MapQuest[];
@@ -128,11 +129,24 @@ const MAP_HTML = `<!DOCTYPE html>
     .q.done { background: ${Colors.daun}; color: ${Colors.malam}; border: 2px solid ${Colors.gading}; }
     .q.sel  { transform: scale(1.25); box-shadow: 0 0 0 4px rgba(201,162,75,.35), 0 2px 8px rgba(0,0,0,.5); }
 
-    /* Catatan jurnal: belah ketupat kecil */
+    /* Jejak (Buku Jejak): belah ketupat kecil, beda dari lingkaran bernomor milik misi */
     .note { width: 14px; height: 14px; transform: rotate(45deg); background: ${Colors.gading};
             border: 2px solid ${Colors.malam}; box-sizing: border-box; }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: ${Colors.jati}; color: ${Colors.gading}; }
-    .leaflet-popup-content { margin: 10px 14px; font: 600 13px sans-serif; }
+    .leaflet-popup-content { margin: 10px 14px; font: 13px sans-serif; max-width: 220px; }
+    .pop-title { font-weight: 600; }
+    .pop-note { margin-top: 4px; color: ${Colors.gadingRedup}; line-height: 1.35; }
+
+    /* Legenda kecil di kiri bawah */
+    .legend { background: rgba(28,18,12,.88); color: ${Colors.gading}; border: 1px solid ${Colors.jatiTerang};
+              border-radius: 10px; padding: 6px 10px; font: 11px sans-serif; line-height: 1.3; }
+    .legend-row { display: flex; align-items: center; gap: 8px; }
+    .legend-row + .legend-row { margin-top: 4px; }
+    .legend-q { width: 14px; height: 14px; border-radius: 50%; background: ${Colors.prada}; color: ${Colors.malam};
+                font: 600 9px Georgia, serif; display: flex; align-items: center; justify-content: center; }
+    .legend-n { width: 9px; height: 9px; margin: 0 2.5px; transform: rotate(45deg); background: ${Colors.gading};
+                border: 1.5px solid ${Colors.malam}; }
+    .leaflet-bottom.leaflet-left .leaflet-control { margin-left: 12px; margin-bottom: 12px; }
 
     /* Posisi pemain */
     .me { width: 18px; height: 18px; border-radius: 50%; background: #5DA9E9;
@@ -160,6 +174,19 @@ const MAP_HTML = `<!DOCTYPE html>
 
     // Tekan area peta di luar marker: tutup kartu detail
     map.on('click', function () { send({ type: 'deselect' }); });
+
+    // Legenda: lingkaran bernomor = misi, belah ketupat = jejakmu (teks tetap, bukan input pengguna)
+    var Legend = L.Control.extend({
+      onAdd: function () {
+        var div = L.DomUtil.create('div', 'legend');
+        div.innerHTML =
+          '<div class="legend-row"><span class="legend-q">1</span>Misi</div>' +
+          '<div class="legend-row"><span class="legend-n"></span>Jejakmu</div>';
+        L.DomEvent.disableClickPropagation(div);
+        return div;
+      }
+    });
+    new Legend({ position: 'bottomleft' }).addTo(map);
 
     var questLayer = L.layerGroup().addTo(map);
     var noteLayer = L.layerGroup().addTo(map);
@@ -221,8 +248,18 @@ const MAP_HTML = `<!DOCTYPE html>
       noteLayer.clearLayers();
       (state.notes || []).forEach(function (n) {
         var nIcon = L.divIcon({ className: '', html: '<div class="note"></div>', iconSize: [14, 14], iconAnchor: [7, 7] });
+        // Popup judul + cuplikan catatan; textContent agar teks pengguna tidak dibaca sebagai HTML
         var popup = document.createElement('div');
-        popup.textContent = n.title; // textContent: aman dari HTML di judul catatan
+        var pt = document.createElement('div');
+        pt.className = 'pop-title';
+        pt.textContent = n.title;
+        popup.appendChild(pt);
+        if (n.note) {
+          var pn = document.createElement('div');
+          pn.className = 'pop-note';
+          pn.textContent = n.note;
+          popup.appendChild(pn);
+        }
         L.marker([n.lat, n.lng], { icon: nIcon, title: n.title }).bindPopup(popup).addTo(noteLayer);
       });
 

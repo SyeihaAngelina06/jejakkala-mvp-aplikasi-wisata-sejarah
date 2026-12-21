@@ -11,11 +11,12 @@ export default function FormInputJurnal() {
 
   return (
     <JurnalForm
-      submitLabel="Simpan catatan"
+      submitLabel="Simpan jejak"
       onSubmit={async (data) => {
         if (!user) return;
+        // Sengaja tanpa poin: poin hanya dari misi, agar tidak bisa dikumpulkan dengan spam jejak
         await createJurnal(user.uid, data);
-        Alert.alert('Tersimpan', 'Catatan perjalanan ditambahkan ke jurnal.', [
+        Alert.alert('Tersimpan', 'Jejak tersimpan di Buku Jejak.', [
           { text: 'OK', onPress: () => router.back() },
         ]);
       }}

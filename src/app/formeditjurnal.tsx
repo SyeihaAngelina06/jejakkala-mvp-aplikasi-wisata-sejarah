@@ -23,11 +23,11 @@ export default function FormEditJurnal() {
       submitLabel="Simpan perubahan"
       onSubmit={async (data) => {
         if (!user || !params.id) {
-          Alert.alert('Gagal', 'ID catatan tidak ditemukan.');
+          Alert.alert('Gagal', 'Jejak ini tidak ditemukan. Kembali ke Buku Jejak lalu coba lagi.');
           return;
         }
         await updateJurnal(user.uid, params.id, data);
-        Alert.alert('Tersimpan', 'Perubahan catatan disimpan.', [{ text: 'OK', onPress: () => router.back() }]);
+        Alert.alert('Tersimpan', 'Perubahan jejak tersimpan di Buku Jejak.', [{ text: 'OK', onPress: () => router.back() }]);
       }}
     />
   );

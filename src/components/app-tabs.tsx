@@ -27,9 +27,9 @@ export default function AppTabs() {
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="jurnal">
-        <NativeTabs.Trigger.Label>Jurnal</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Buku Jejak</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={<NativeTabs.Trigger.VectorIcon family={FontAwesome6} name="book-open" />}
+          src={<NativeTabs.Trigger.VectorIcon family={FontAwesome6} name="feather" />}
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profil">

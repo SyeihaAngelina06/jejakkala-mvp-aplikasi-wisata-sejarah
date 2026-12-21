@@ -62,12 +62,14 @@ export default function PetaScreen() {
     state: r.state,
   }));
 
-  // Catatan Jurnal Jejak ikut tampil di peta (Read dari CRUD)
+  // Jejak dari Buku Jejak ikut tampil di peta (Read dari CRUD jurnal/{uid})
   const notes = useMemo(
     () =>
       jurnal.flatMap((j) => {
         const p = parseCoordinates(j.coordinates);
-        return p ? [{ id: j.id, title: j.title, lat: p.lat, lng: p.lng }] : [];
+        const note = (j.note || '').trim();
+        const excerpt = note.length > 120 ? `${note.slice(0, 117).trimEnd()}...` : note;
+        return p ? [{ id: j.id, title: j.title, note: excerpt, lat: p.lat, lng: p.lng }] : [];
       }),
     [jurnal],
   );

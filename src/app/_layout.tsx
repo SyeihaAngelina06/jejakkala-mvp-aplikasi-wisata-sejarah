@@ -78,8 +78,8 @@ function RootNavigator() {
       <Stack.Protected guard={loggedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="misi/[questId]" options={{ title: 'Misi' }} />
-        <Stack.Screen name="forminputjurnal" options={{ title: 'Catatan baru' }} />
-        <Stack.Screen name="formeditjurnal" options={{ title: 'Edit catatan' }} />
+        <Stack.Screen name="forminputjurnal" options={{ title: 'Catat jejak baru' }} />
+        <Stack.Screen name="formeditjurnal" options={{ title: 'Ubah jejak' }} />
       </Stack.Protected>
       <Stack.Protected guard={!loggedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />

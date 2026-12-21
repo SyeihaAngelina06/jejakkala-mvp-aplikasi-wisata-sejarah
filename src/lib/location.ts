@@ -1,5 +1,5 @@
 /**
- * Utilitas lokasi bersama (dipakai hook GPS dan form Jurnal).
+ * Utilitas lokasi bersama (dipakai hook GPS dan form Buku Jejak).
  */
 import * as Location from 'expo-location';
 

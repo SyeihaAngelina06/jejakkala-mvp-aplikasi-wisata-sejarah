@@ -1,5 +1,6 @@
 /**
- * CRUD Jurnal Jejak di Realtime Database (pola Acara 10, 11, 12).
+ * CRUD Buku Jejak di Realtime Database (pola Acara 10, 11, 12).
+ * Path tetap jurnal/{uid}. Membuat jejak tidak memberi poin.
  */
 import { push, ref, remove, serverTimestamp, update } from 'firebase/database';
 

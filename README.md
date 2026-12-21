@@ -15,7 +15,7 @@ Dibangun dari materi praktikum Pemrograman Geospasial Perangkat Bergerak Lanjut
 | Beranda | Daftar chapter dan progres misi | Acara 8–9 (komponen, tab) |
 | Peta Quest | Leaflet (OSM + ESRI World Imagery) di WebView, jarak Haversine dari GPS, Mode Demo, Navigasi Google Maps | Acara 4, 10, 11 |
 | Chat NPC | Roleplay NPC dengan Gemini API, teka-teki, simpan poin & lencana | Pengembangan |
-| Jurnal Jejak | CRUD catatan perjalanan dengan koordinat GPS | Acara 10–12 |
+| Buku Jejak | CRUD Acara 10–12 dengan tema petualangan: catat temuan ("jejak") di tempat bersejarah beserta koordinat GPS, tampil di peta sebagai belah ketupat. Data tetap di `jurnal/{uid}`; membuat jejak tidak memberi poin | Acara 10–12 |
 | Profil | Nama, total poin, koleksi lencana | Acara 9 |
 
 ## Struktur folder
@@ -30,7 +30,7 @@ jejakkala/
 │   │   ├── _layout.tsx        # root: font, tema, guard login
 │   │   ├── login.tsx
 │   │   ├── register.tsx
-│   │   ├── (tabs)/            # bottom tab: beranda, peta, jurnal, profil
+│   │   ├── (tabs)/            # bottom tab: beranda, peta, jurnal (Buku Jejak), profil
 │   │   ├── misi/[questId].tsx # chat NPC
 │   │   ├── forminputjurnal.tsx
 │   │   └── formeditjurnal.tsx

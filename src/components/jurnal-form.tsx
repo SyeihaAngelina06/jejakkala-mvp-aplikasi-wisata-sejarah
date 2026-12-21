@@ -1,5 +1,5 @@
 /**
- * Form jurnal yang dipakai halaman tambah & edit (dikembangkan dari Acara 10 & 12).
+ * Form Buku Jejak (data jurnal/{uid}) untuk halaman tambah & edit (dikembangkan dari Acara 10 & 12).
  */
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
@@ -44,7 +44,7 @@ export function JurnalForm({
 
   async function handleSubmit() {
     if (!title.trim()) {
-      setError('Isi judul catatan.');
+      setError('Isi dulu apa yang kamu temukan.');
       return;
     }
     if (!parseCoordinates(coordinates)) {
@@ -69,9 +69,9 @@ export function JurnalForm({
       keyboardVerticalOffset={headerHeight}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {error ? <Notice tone="error">{error}</Notice> : null}
-        <Field label="Judul" value={title} onChangeText={setTitle} placeholder="Contoh: Kipo hangat di Pasar Legi" />
+        <Field label="Apa yang kamu temukan?" value={title} onChangeText={setTitle} placeholder="Contoh: Kipo hangat di Pasar Legi" />
         <Field
-          label="Catatan"
+          label="Ceritakan jejakmu"
           value={note}
           onChangeText={setNote}
           placeholder="Apa yang kamu lihat, dengar, atau cicipi?"

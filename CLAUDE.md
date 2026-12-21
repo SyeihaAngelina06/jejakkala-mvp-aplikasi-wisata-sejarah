@@ -39,7 +39,11 @@ bertanya dulu: penguji mengharapkan teknologi yang diajarkan di praktikum.
   sakelar **Mode Demo** (posisi disimulasikan di Kotagede, semua titik terbuka), tombol Navigasi Google Maps
 - `misi/[questId].tsx` Chat NPC: Gemini + dialog cadangan offline, teka-teki, simpan progres
 - `(tabs)/profil.tsx`: nama, total poin, koleksi lencana kepeng
-- `(tabs)/jurnal.tsx`, `forminputjurnal.tsx`, `formeditjurnal.tsx`: CRUD Jurnal Jejak (syarat CRUD praktikum)
+- `(tabs)/jurnal.tsx`, `forminputjurnal.tsx`, `formeditjurnal.tsx`: **Buku Jejak**, yaitu CRUD Acara 10–12
+  (syarat CRUD praktikum) yang dibungkus tema petualangan. Tiap catatan disebut "jejak". Nama file, logika CRUD,
+  dan path database tetap `jurnal/{uid}`. Kartu menampilkan "Dekat <nama misi>" bila jejak < 150 m dari titik
+  quest (dihitung saat tampil, tidak disimpan). Di peta, jejak berupa belah ketupat dengan popup judul + catatan,
+  dan ada legenda misi/jejak. Membuat jejak **tidak memberi poin** (poin hanya dari misi, mencegah spam).
 
 ## Data (Realtime Database)
 
@@ -49,7 +53,7 @@ Skema lengkap ada di `firebase/database-seed.json`; rules di `firebase/database.
 chapters/{chapterId}                 status 'active' | 'soon', questCount, center, zoom
 quests/kotagede/{questId}            lat, lng, npc, facts, intro, riddle{question, keywords, hint, answer}, badge, points
 users/{uid}                          displayName, email, points, badges/{badgeId}, progress/{chapterId}/{questId}
-jurnal/{uid}/{id}                    title, note, coordinates "lat,lng", accuration, createdAt, updatedAt
+jurnal/{uid}/{id}                    title, note, coordinates "lat,lng", accuration, createdAt, updatedAt  (Buku Jejak)
 ```
 
 - `chapters` dan `quests` hanya bisa dibaca dari aplikasi; diisi lewat Import JSON di Firebase Console.
@@ -104,7 +108,7 @@ Pasang library dengan `npx expo install <paket>` agar versinya cocok dengan SDK 
 
 - Commit bertahap per fitur, pesan commit berbahasa Indonesia.
 - Jalankan typecheck sebelum commit.
-- Uji alur utama di HP (Expo Go): daftar, Mode Demo, Mulai Misi, jawab teka-teki, cek Profil, CRUD Jurnal.
+- Uji alur utama di HP (Expo Go): daftar, Mode Demo, Mulai Misi, jawab teka-teki, cek Profil, CRUD Buku Jejak.
 
 ## Belum dikerjakan
 

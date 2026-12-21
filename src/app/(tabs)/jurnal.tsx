@@ -1,21 +1,45 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Notice, Txt } from '@/components/ui';
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { useJurnal } from '@/hooks/use-firebase-data';
+import { useJurnal, useQuests } from '@/hooks/use-firebase-data';
 import { useAuth } from '@/lib/auth-context';
-import { googleMapsRouteUrl } from '@/lib/geo';
+import { formatDistance, googleMapsRouteUrl, haversineMeters } from '@/lib/geo';
 import { deleteJurnal, parseCoordinates } from '@/lib/jurnal';
-import type { JurnalEntry } from '@/lib/types';
+import type { JurnalEntry, Quest } from '@/lib/types';
+
+const CHAPTER_ID = 'kotagede';
+/** Jejak dalam radius ini dianggap "dekat" titik misi */
+const NEAR_QUEST_M = 150;
+/** Di luar radius ini jarak ke titik misi tidak ditampilkan */
+const SHOW_DISTANCE_M = 2000;
+
+/** Teks lokasi jejak relatif ke titik misi terdekat (hanya tampilan, tidak disimpan) */
+function nearestQuestLabel(coordinates: string, quests: Quest[]): string | null {
+  const point = parseCoordinates(coordinates);
+  if (!point || quests.length === 0) return null;
+  let best: { quest: Quest; d: number } | null = null;
+  for (const q of quests) {
+    const d = haversineMeters(point, q);
+    if (!best || d < best.d) best = { quest: q, d };
+  }
+  if (!best || best.d > SHOW_DISTANCE_M) return null;
+  return best.d < NEAR_QUEST_M ? `Dekat ${best.quest.name}` : `${formatDistance(best.d)} dari ${best.quest.name}`;
+}
 
 export default function JurnalScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const { data: entries, loading, error } = useJurnal(user?.uid);
+  const { data: quests } = useQuests(CHAPTER_ID);
+  const nearLabels = useMemo(
+    () => Object.fromEntries(entries.map((e) => [e.id, nearestQuestLabel(e.coordinates, quests)])),
+    [entries, quests],
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   // Data Firebase sudah realtime; refresh hanya umpan balik visual (seperti Acara 10)
@@ -26,7 +50,7 @@ export default function JurnalScreen() {
 
   // Delete dengan konfirmasi (Acara 11)
   function handleDelete(item: JurnalEntry) {
-    Alert.alert('Hapus catatan?', `"${item.title}" akan dihapus permanen.`, [
+    Alert.alert('Hapus jejak ini?', `"${item.title}" akan dihapus dari Buku Jejak.`, [
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus',
@@ -68,11 +92,11 @@ export default function JurnalScreen() {
           <View style={styles.header}>
             <View style={{ flex: 1, gap: Spacing.one }}>
               <Txt variant="title" accessibilityRole="header">
-                Jurnal Jejak
+                Buku Jejak
               </Txt>
-              <Txt variant="small">Catatan perjalananmu, lengkap dengan titik koordinatnya.</Txt>
+              <Txt variant="small">Temuan dari tempat bersejarah yang kamu datangi, lengkap dengan lokasinya.</Txt>
             </View>
-            {error ? <Notice tone="error">Gagal membaca jurnal: {error}</Notice> : null}
+            {error ? <Notice tone="error">Gagal membaca Buku Jejak: {error}</Notice> : null}
             {loading ? <ActivityIndicator color={Colors.prada} /> : null}
           </View>
         }
@@ -80,12 +104,13 @@ export default function JurnalScreen() {
           !loading && !error ? (
             <View style={styles.empty}>
               <Txt variant="heading" style={{ textAlign: 'center' }}>
-                Jurnalmu masih kosong
+                Belum ada jejak
               </Txt>
               <Txt variant="small" style={{ textAlign: 'center' }}>
-                Simpan hal menarik yang kamu temui di Kotagede beserta lokasinya.
+                Saat singgah di tempat bersejarah, catat apa yang kamu temukan: ukiran di gapura, cerita warga, atau
+                rasa jajanan pasar. Lokasinya ikut tersimpan.
               </Txt>
-              <Button title="Tulis catatan pertama" icon="pen" onPress={() => router.push('/forminputjurnal')} />
+              <Button title="Catat jejak pertama" icon="feather" onPress={() => router.push('/forminputjurnal')} />
             </View>
           ) : undefined
         }
@@ -104,6 +129,14 @@ export default function JurnalScreen() {
               <Txt variant="small" numberOfLines={3} color={Colors.gading}>
                 {item.note}
               </Txt>
+            ) : null}
+            {nearLabels[item.id] ? (
+              <View style={styles.coords}>
+                <FontAwesome6 name="landmark" size={12} color={Colors.gadingRedup} />
+                <Txt variant="tiny" style={{ flexShrink: 1 }}>
+                  {nearLabels[item.id]}
+                </Txt>
+              </View>
             ) : null}
             <Pressable onPress={() => openMap(item)} accessibilityRole="link" style={styles.coords}>
               <FontAwesome6 name="location-dot" size={12} color={Colors.prada} />
@@ -125,7 +158,7 @@ export default function JurnalScreen() {
         <Pressable
           onPress={() => router.push('/forminputjurnal')}
           accessibilityRole="button"
-          accessibilityLabel="Tambah catatan"
+          accessibilityLabel="Catat jejak baru"
           style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}>
           <FontAwesome6 name="plus" size={22} color={Colors.malam} />
         </Pressable>
