@@ -5,12 +5,41 @@ import type { Quest } from './types';
 
 const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 const MODEL = process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.8-flash';
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+/**
+ * Model cadangan, dipisah koma. Dicoba hanya jika model utama sibuk (503),
+ * kena batas kuota (429), atau timeout. Default gemini-3.6-flash: gemini-3.7-flash
+ * sudah deprecated dan otomatis dialihkan ke gemini-3.8-flash, jadi tidak berguna sebagai cadangan.
+ */
+const FALLBACK_MODELS = (process.env.EXPO_PUBLIC_GEMINI_FALLBACK_MODEL || 'gemini-3.6-flash')
+  .split(',')
+  .map((m) => m.trim())
+  .filter(Boolean);
+/** Urutan percobaan: tiap model paling banyak sekali per balasan */
+const MODELS = [...new Set([MODEL, ...FALLBACK_MODELS])];
+
+const endpoint = (model: string) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 export const isGeminiConfigured = Boolean(API_KEY);
 
-/** Batas tunggu jawaban Gemini; lewat dari ini NPC memakai teks cadangan */
-export const GEMINI_TIMEOUT_MS = 10000;
+/** Batas tunggu per percobaan (per model) */
+export const GEMINI_TIMEOUT_MS = 6000;
+
+/** Galat Gemini beserta kode HTTP, agar bisa diputuskan perlu mencoba model cadangan atau tidak */
+export class GeminiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number | null,
+    readonly kind: 'http' | 'timeout' | 'network' | 'empty' | 'aborted',
+  ) {
+    super(message);
+  }
+}
+
+/** 503 (model sibuk), 429 (kuota/batas laju), dan timeout layak dicoba di model lain */
+function shouldTryFallback(e: GeminiError): boolean {
+  return e.kind === 'timeout' || e.status === 503 || e.status === 429;
+}
 
 /**
  * Kurangi waktu berpikir model. Seri Gemini 3 memakai thinkingLevel
@@ -57,67 +86,99 @@ export const WRONG_NOTE =
 export const CORRECT_NOTE =
   '[Sistem: Jawaban pemain BENAR. Rayakan dengan gaya peranmu, sebutkan jawabannya, tambahkan satu fakta menarik singkat, lalu ucapkan selamat jalan. Maksimal 3 kalimat.]';
 
+/**
+ * Minta balasan NPC. Model utama dicoba sekali; jika gagal karena 503, 429, atau timeout,
+ * model cadangan dicoba sekali. Jika semua gagal, galat dilempar dan pemanggil memakai cerita tersimpan.
+ */
 export async function askNpc(
   quest: Quest,
   playerName: string,
   history: ChatTurn[],
   signal?: AbortSignal,
 ): Promise<string> {
-  if (!API_KEY) throw new Error('Kunci Gemini belum diisi');
+  if (!API_KEY) throw new GeminiError('Kunci Gemini belum diisi', null, 'http');
 
-  // Batalkan permintaan jika lewat 10 detik (atau jika pemanggil membatalkan)
+  const systemPrompt = buildSystemPrompt(quest, playerName);
+  const contents = history.map((t) => ({ role: t.role, parts: [{ text: t.prompt ?? t.text }] }));
+
+  let lastError: GeminiError | null = null;
+  for (let i = 0; i < MODELS.length; i++) {
+    try {
+      return await callModel(MODELS[i], API_KEY, systemPrompt, contents, signal);
+    } catch (e) {
+      lastError = e as GeminiError;
+      if (lastError.kind === 'aborted' || !shouldTryFallback(lastError)) break;
+      if (i < MODELS.length - 1) console.log(`[JejakKala] Gemini: mencoba model cadangan ${MODELS[i + 1]}`);
+    }
+  }
+  throw lastError ?? new GeminiError('Gemini tidak memberi jawaban', null, 'empty');
+}
+
+/** Satu percobaan ke satu model, dengan batas waktu GEMINI_TIMEOUT_MS dan log durasi */
+async function callModel(
+  model: string,
+  apiKey: string,
+  systemPrompt: string,
+  contents: { role: string; parts: { text: string }[] }[],
+  signal?: AbortSignal,
+): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
   const onOuterAbort = () => controller.abort();
   signal?.addEventListener('abort', onOuterAbort);
   const startedAt = Date.now();
-  let outcome = 'gagal';
-  // Detail kegagalan untuk log: kode HTTP dan pesan error dari Gemini
-  let httpStatus: number | null = null;
-  let errorDetail: string | null = null;
+  let error: GeminiError | null = null;
 
   try {
-    const res = await fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildSystemPrompt(quest, playerName) }] },
-        contents: history.map((t) => ({ role: t.role, parts: [{ text: t.prompt ?? t.text }] })),
-        generationConfig: { temperature: 0.9, maxOutputTokens: 512, thinkingConfig: thinkingConfig(MODEL) },
-      }),
-    });
+    let res: Response;
+    try {
+      res = await fetch(endpoint(model), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.9, maxOutputTokens: 512, thinkingConfig: thinkingConfig(model) },
+        }),
+      });
+    } catch (e) {
+      if (signal?.aborted) throw new GeminiError('Dibatalkan', null, 'aborted');
+      if (controller.signal.aborted) {
+        throw new GeminiError(`Gemini tidak menjawab dalam ${GEMINI_TIMEOUT_MS / 1000} detik`, null, 'timeout');
+      }
+      throw new GeminiError((e as Error).message, null, 'network');
+    }
 
-    httpStatus = res.status;
     const json = await res.json().catch(() => null);
     if (!res.ok) {
-      errorDetail = json?.error?.message ?? null;
-      throw new Error(json?.error?.message ?? `Gemini error ${res.status}`);
+      throw new GeminiError(json?.error?.message ?? `Gemini error ${res.status}`, res.status, 'http');
     }
     const text: string | undefined = json?.candidates?.[0]?.content?.parts
       ?.filter((p: { thought?: boolean }) => !p.thought)
       .map((p: { text?: string }) => p.text ?? '')
       .join('')
       .trim();
-    if (!text) throw new Error('Gemini tidak memberi jawaban');
-    outcome = 'ok';
+    if (!text) throw new GeminiError('Gemini tidak memberi jawaban', res.status, 'empty');
     return text;
   } catch (e) {
-    if (controller.signal.aborted && !signal?.aborted) {
-      outcome = 'timeout';
-      throw new Error(`Gemini tidak menjawab dalam ${GEMINI_TIMEOUT_MS / 1000} detik`);
-    }
-    errorDetail ??= (e as Error).message;
-    throw e;
+    // Timeout bisa juga terjadi saat membaca isi respons
+    error =
+      e instanceof GeminiError
+        ? e
+        : controller.signal.aborted && !signal?.aborted
+          ? new GeminiError(`Gemini tidak menjawab dalam ${GEMINI_TIMEOUT_MS / 1000} detik`, null, 'timeout')
+          : new GeminiError((e as Error).message, null, 'network');
+    throw error;
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onOuterAbort);
     const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
-    if (outcome === 'ok') {
-      console.log(`[JejakKala] Gemini ${MODEL}: ok dalam ${seconds} s`);
+    if (!error) {
+      console.log(`[JejakKala] Gemini ${model}: ok dalam ${seconds} s`);
     } else {
       console.log(
-        `[JejakKala] Gemini ${MODEL}: ${outcome} dalam ${seconds} s, HTTP ${httpStatus ?? '-'}, pesan: ${errorDetail ?? '-'}`,
+        `[JejakKala] Gemini ${model}: ${error.kind === 'timeout' ? 'timeout' : 'gagal'} dalam ${seconds} s, HTTP ${error.status ?? '-'}, pesan: ${error.message}`,
       );
     }
   }

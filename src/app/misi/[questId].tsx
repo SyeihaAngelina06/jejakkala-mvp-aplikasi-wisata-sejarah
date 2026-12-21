@@ -1,7 +1,7 @@
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -73,9 +73,15 @@ function MissionChat({ quest }: { quest: Quest }) {
   ]);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
-  const [offline, setOffline] = useState(!isGeminiConfigured);
+  /**
+   * Mode offline: NPC memakai cerita tersimpan untuk sisa misi.
+   * offlineAt = posisi pesan (di antara pesan yang tampil) tempat mode offline mulai,
+   * agar pemberitahuannya muncul tepat di titik peralihan. 0 jika kunci Gemini kosong.
+   */
+  const [offlineAt, setOfflineAt] = useState<number | null>(isGeminiConfigured ? null : 0);
   const offlineRef = useRef(!isGeminiConfigured);
-  const [aiError, setAiError] = useState<string | null>(null);
+  /** Kegagalan Gemini beruntun; dua kali berturut-turut = mode offline */
+  const failStreak = useRef(0);
   const [showHint, setShowHint] = useState(false);
   const [solved, setSolved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,7 +97,10 @@ function MissionChat({ quest }: { quest: Quest }) {
     }
   }, []);
 
-  /** Kirim riwayat ke Gemini; jika gagal, pakai teks cadangan dan beralih ke mode offline */
+  /**
+   * Kirim riwayat ke Gemini. Jika gagal (setelah model cadangan juga dicoba), balasan ini
+   * memakai teks cadangan. Setelah dua kegagalan beruntun, sisa misi langsung pakai cerita tersimpan.
+   */
   async function talk(history: ChatTurn[], fallback: string) {
     setTurns(history);
     setThinking(true);
@@ -99,10 +108,15 @@ function MissionChat({ quest }: { quest: Quest }) {
     if (!offlineRef.current) {
       try {
         reply = await askNpc(quest, playerName, history);
-      } catch (e) {
-        offlineRef.current = true;
-        setOffline(true);
-        setAiError((e as Error).message);
+        failStreak.current = 0;
+      } catch {
+        // Detail galat (kode HTTP, pesan) sudah dicatat askNpc di console.log
+        failStreak.current += 1;
+        if (failStreak.current >= 2) {
+          offlineRef.current = true;
+          setOfflineAt(history.filter((t) => !t.hidden).length);
+          console.log('[JejakKala] Dua kegagalan Gemini beruntun: sisa misi memakai cerita tersimpan.');
+        }
       }
     }
     setTurns([...history, { role: 'model', text: reply }]);
@@ -164,17 +178,13 @@ function MissionChat({ quest }: { quest: Quest }) {
           keyboardShouldPersistTaps="handled">
           <NpcHeader quest={quest} />
 
-          {offline ? (
-            <Notice>
-              {isGeminiConfigured
-                ? `AI sedang tidak bisa dihubungi (${aiError ?? 'koneksi gagal'}). NPC memakai cerita tersimpan, misi tetap bisa diselesaikan.`
-                : 'NPC bercerita dengan mode offline.'}
-            </Notice>
-          ) : null}
-
           {visibleTurns.map((turn, i) => (
-            <Bubble key={i} turn={turn} npcName={quest.npc.name} />
+            <Fragment key={i}>
+              {offlineAt === i ? <OfflineNotice /> : null}
+              <Bubble turn={turn} npcName={quest.npc.name} />
+            </Fragment>
           ))}
+          {offlineAt !== null && offlineAt >= visibleTurns.length ? <OfflineNotice /> : null}
 
           {thinking ? (
             <View style={styles.typing} accessibilityLiveRegion="polite">
@@ -287,6 +297,15 @@ function NpcHeader({ quest }: { quest: Quest }) {
         <Txt variant="heading">{quest.npc.name}</Txt>
         <Txt variant="small">{quest.npc.role}</Txt>
       </View>
+    </View>
+  );
+}
+
+/** Pemberitahuan singkat saat NPC beralih ke cerita tersimpan */
+function OfflineNotice() {
+  return (
+    <View accessibilityLiveRegion="polite">
+      <Notice>NPC bercerita dengan mode offline.</Notice>
     </View>
   );
 }
