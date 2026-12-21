@@ -27,7 +27,10 @@ export function useLocation(enabled = true): UseLocationResult {
   const [state, setState] = useState<LocationState>({ position: null, status: 'loading', message: null });
   const [attempt, setAttempt] = useState(0);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const retry = useCallback(() => {
+    setState({ position: null, status: 'loading', message: null });
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -36,8 +39,6 @@ export function useLocation(enabled = true): UseLocationResult {
     const update = (next: LocationState) => {
       if (!cancelled) setState(next);
     };
-
-    setState({ position: null, status: 'loading', message: null });
 
     (async () => {
       try {
