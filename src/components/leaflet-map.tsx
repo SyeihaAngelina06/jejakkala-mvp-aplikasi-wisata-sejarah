@@ -44,10 +44,10 @@ export type MapState = {
 
 export type LeafletMapHandle = { focusUser: () => void; fitAll: () => void };
 
-type Props = MapState & { onSelectQuest: (id: string) => void };
+type Props = MapState & { onSelectQuest: (id: string) => void; onDeselect: () => void };
 
 export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMap(
-  { quests, notes, user, simulated, selectedId, padding, onSelectQuest },
+  { quests, notes, user, simulated, selectedId, padding, onSelectQuest, onDeselect },
   ref,
 ) {
   const webRef = useRef<WebViewHandle>(null);
@@ -70,6 +70,7 @@ export const LeafletMap = forwardRef<LeafletMapHandle, Props>(function LeafletMa
     try {
       const msg = JSON.parse(event.nativeEvent.data);
       if (msg.type === 'select' && typeof msg.id === 'string') onSelectQuest(msg.id);
+      else if (msg.type === 'deselect') onDeselect();
     } catch {
       // abaikan pesan yang bukan JSON
     }
@@ -154,6 +155,9 @@ const MAP_HTML = `<!DOCTYPE html>
     // Kontrol di kanan atas, di bawah kartu judul (bagian bawah layar tertutup lembar detail)
     L.control.layers({ 'OpenStreetMap': osm, 'Citra Satelit (ESRI)': esri }, null, { position: 'topright' }).addTo(map);
     L.control.zoom({ position: 'topright' }).addTo(map);
+
+    // Tekan area peta di luar marker: tutup kartu detail
+    map.on('click', function () { send({ type: 'deselect' }); });
 
     var questLayer = L.layerGroup().addTo(map);
     var noteLayer = L.layerGroup().addTo(map);

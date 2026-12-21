@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LeafletMap, type LeafletMapHandle, type MapQuest } from '@/components/leaflet-map';
 import { Button, Notice, Txt } from '@/components/ui';
-import { BottomTabInset, Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { BottomTabInset, Colors, Radius, Spacing } from '@/constants/theme';
 import { DEMO_POSITION, useDemoMode } from '@/hooks/use-demo-mode';
 import { useJurnal, useQuests, useUserProfile } from '@/hooks/use-firebase-data';
 import { useLocation } from '@/hooks/use-location';
@@ -26,7 +26,7 @@ export default function PetaScreen() {
   const { data: jurnal } = useJurnal(user?.uid);
   const { demo, toggle } = useDemoMode();
   const gps = useLocation();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedMission, setSelectedMission] = useState<string | null>(null);
 
   const progress = profile?.progress?.[CHAPTER_ID] ?? {};
   // Saat Mode Demo aktif, posisi pemain disimulasikan di Kotagede
@@ -45,13 +45,8 @@ export default function PetaScreen() {
     [quests, position, progress, demo],
   );
 
-  // Default: titik terdekat yang belum selesai
-  const fallback = useMemo(() => {
-    const pending = rows.filter((r) => !r.done);
-    const pool = pending.length ? pending : rows;
-    return [...pool].sort((a, b) => (a.distance ?? a.quest.order * 1e9) - (b.distance ?? b.quest.order * 1e9))[0];
-  }, [rows]);
-  const selected = rows.find((r) => r.quest.id === selectedId) ?? fallback;
+  // Kartu detail hanya muncul setelah marker ditekan
+  const selected = rows.find((r) => r.quest.id === selectedMission) ?? null;
 
   const mapQuests: MapQuest[] = rows.map((r) => ({
     id: r.quest.id,
@@ -94,8 +89,9 @@ export default function PetaScreen() {
         user={position ? { lat: position.lat, lng: position.lng } : null}
         simulated={demo}
         selectedId={selected?.quest.id ?? null}
-        padding={{ top: insets.top + 84, bottom: bottomPad + 250 }}
-        onSelectQuest={setSelectedId}
+        padding={{ top: insets.top + 84, bottom: selected ? bottomPad + 250 : bottomPad + 16 }}
+        onSelectQuest={setSelectedMission}
+        onDeselect={() => setSelectedMission(null)}
       />
 
       {/* Kepala: judul chapter & sakelar Mode Demo */}
@@ -138,69 +134,55 @@ export default function PetaScreen() {
       ) : null}
 
       {/* Tombol peta */}
-      <View style={[styles.fabs, { bottom: bottomPad + 236 }]}>
+      <View style={[styles.fabs, { bottom: selected ? bottomPad + 236 : bottomPad + Spacing.three }]}>
         <MapFab icon="location-crosshairs" label="Pusatkan ke posisiku" onPress={() => mapRef.current?.focusUser()} />
         <MapFab icon="expand" label="Tampilkan semua titik" onPress={() => mapRef.current?.fitAll()} />
       </View>
 
-      {/* Lembar bawah: detail titik terpilih */}
-      <View style={[styles.sheet, { marginBottom: bottomPad }]}>
-        {loading ? <ActivityIndicator color={Colors.prada} /> : null}
-        {error ? <Notice tone="error">Gagal membaca titik misi: {error}</Notice> : null}
-        {!loading && !error && rows.length === 0 ? (
-          <Notice>Titik misi belum ada. Import firebase/database-seed.json ke Realtime Database.</Notice>
-        ) : null}
+      {/* Status data: tampil hanya saat belum ada kartu detail */}
+      {!selected && (loading || error || rows.length === 0) ? (
+        <View style={[styles.sheet, { marginBottom: bottomPad }]}>
+          {loading ? <ActivityIndicator color={Colors.prada} /> : null}
+          {error ? <Notice tone="error">Gagal membaca titik misi: {error}</Notice> : null}
+          {!loading && !error && rows.length === 0 ? (
+            <Notice>Titik misi belum ada. Import firebase/database-seed.json ke Realtime Database.</Notice>
+          ) : null}
+        </View>
+      ) : null}
 
-        {selected ? (
-          <>
-            <View style={styles.pills} accessibilityRole="tablist">
-              {rows.map((r) => {
-                const active = r.quest.id === selected.quest.id;
-                return (
-                  <Pressable
-                    key={r.quest.id}
-                    onPress={() => setSelectedId(r.quest.id)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={`Titik ${r.quest.order}: ${r.quest.name}${r.done ? ', selesai' : ''}`}
-                    style={[styles.pill, active && styles.pillActive, r.done && !active && styles.pillDone]}>
-                    {r.done ? (
-                      <FontAwesome6 name="check" size={12} color={active ? Colors.malam : Colors.daun} />
-                    ) : (
-                      <Txt style={[styles.pillText, active && { color: Colors.malam }]}>{r.quest.order}</Txt>
-                    )}
-                  </Pressable>
-                );
-              })}
-            </View>
+      {/* Lembar bawah: detail titik, hanya setelah marker ditekan */}
+      {selected ? (
+        <View style={[styles.sheet, { marginBottom: bottomPad }]}>
+          <Pressable
+            onPress={() => setSelectedMission(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Tutup detail titik"
+            hitSlop={8}
+            style={styles.closeBtn}>
+            <FontAwesome6 name="xmark" size={16} color={Colors.gadingRedup} />
+          </Pressable>
 
-            <View style={{ gap: 2 }}>
-              <Txt variant="heading">{selected.quest.name}</Txt>
-              <Txt variant="small" color={Colors.prada}>
-                Ditunggu {selected.quest.npc.name}
-              </Txt>
-            </View>
+          <View style={{ gap: 2, paddingRight: Spacing.five }}>
+            <Txt variant="heading">{selected.quest.name}</Txt>
+            <Txt variant="small" color={Colors.prada}>
+              Ditunggu {selected.quest.npc.name}
+            </Txt>
+          </View>
 
-            <StatusLine
-              done={selected.done}
-              inRange={selected.inRange}
-              demo={demo}
-              distance={selected.distance}
+          <StatusLine done={selected.done} inRange={selected.inRange} demo={demo} distance={selected.distance} />
+
+          <View style={styles.actions}>
+            <Button
+              title={selected.done ? 'Ulangi cerita' : 'Mulai Misi'}
+              icon={selected.inRange || selected.done ? 'scroll' : 'lock'}
+              onPress={startMission}
+              disabled={!selected.inRange && !selected.done}
+              style={{ flex: 1 }}
             />
-
-            <View style={styles.actions}>
-              <Button
-                title={selected.done ? 'Ulangi cerita' : 'Mulai Misi'}
-                icon={selected.inRange || selected.done ? 'scroll' : 'lock'}
-                onPress={startMission}
-                disabled={!selected.inRange && !selected.done}
-                style={{ flex: 1 }}
-              />
-              <Button title="Navigasi" icon="route" variant="ghost" onPress={openNavigation} />
-            </View>
-          </>
-        ) : null}
-      </View>
+            <Button title="Navigasi" icon="route" variant="ghost" onPress={openNavigation} />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -325,19 +307,17 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
   },
-  pills: { flexDirection: 'row', gap: Spacing.two },
-  pill: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  closeBtn: {
+    position: 'absolute',
+    top: Spacing.three,
+    right: Spacing.three,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: Colors.pradaRedup,
+    zIndex: 1,
   },
-  pillActive: { backgroundColor: Colors.prada, borderColor: Colors.prada },
-  pillDone: { borderColor: Colors.daun },
-  pillText: { fontFamily: Fonts.display, fontSize: 15, lineHeight: 18, color: Colors.prada },
   status: { flexDirection: 'row', gap: Spacing.two },
   actions: { flexDirection: 'row', gap: Spacing.two },
 });
